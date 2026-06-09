@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pentagrama Pro - Lectura Musical Interactiva</title>
+    <!-- Tailwind CSS para el diseño de interfaces táctiles y de proyección -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .note-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .note-btn:active {
+            transform: scale(0.92);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes heartBeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.35); }
+            100% { transform: scale(1); }
+        }
+        .heart-beat {
+            animation: heartBeat 0.3s ease-in-out;
+        }
+        /* Patrón de cuadrícula suave para fondo claro */
+        .grid-bg {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(15, 23, 42, 0.02) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(15, 23, 42, 0.02) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-full flex flex-col justify-between overflow-x-hidden grid-bg transition-colors">
+
+    <!-- PANTALLA DE INICIO (MENU PRINCIPAL) -->
+    <div id="main-menu" class="fixed inset-0 bg-slate-50/98 backdrop-blur-md z-40 flex flex-col justify-center items-center p-6 transition-all duration-300">
+        <div class="max-w-2xl w-full text-center space-y-8">
+            <!-- Título y Logotipo con estilo Premium -->
+            <div class="space-y-3">
+                <div class="inline-flex p-5 rounded-3xl bg-gradient-to-br from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 shadow-inner mb-2">
+                    <svg class="w-16 h-16 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                </div>
+                <h1 class="text-5xl sm:text-7xl font-black tracking-tight bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">
+                    PENTAGRAMA PRO
+                </h1>
+                <p class="text-slate-600 text-sm sm:text-base max-w-md mx-auto font-medium">
+                    Plataforma interactiva para el entrenamiento de lectura de notas musicales en pizarras digitales y móviles.
+                </p>
+            </div>
+
+            <!-- Panel de Selección de Modos -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto pt-4">
+                <!-- Tarjeta Modo Práctica -->
+                <button onclick="selectPracticeMode()" class="group text-left p-6 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 hover:border-emerald-500/30 shadow-lg hover:shadow-emerald-500/5 transition-all duration-300">
+                    <div class="flex items-center space-x-4">
+                        <div class="p-3.5 rounded-xl bg-slate-100 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-all">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg text-slate-850 group-hover:text-emerald-600 transition-all">Modo Práctica</h3>
+                            <p class="text-xs text-slate-500 mt-1">Aprende libremente sin presión de tiempo ni vidas.</p>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Tarjeta Modo Desafío -->
+                <button onclick="showDifficultySelector()" class="group text-left p-6 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 hover:border-rose-500/30 shadow-lg hover:shadow-rose-500/5 transition-all duration-300">
+                    <div class="flex items-center space-x-4">
+                        <div class="p-3.5 rounded-xl bg-slate-100 text-rose-600 group-hover:bg-rose-600 group-hover:text-white transition-all">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg text-slate-850 group-hover:text-rose-600 transition-all">Modo Desafío</h3>
+                            <p class="text-xs text-slate-500 mt-1">El tiempo corre. Tienes 3 vidas y una barra de tiempo dinámica.</p>
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Subpanel: Selector de Dificultad -->
+            <div id="difficulty-panel" class="hidden max-w-md mx-auto bg-white border border-slate-200 p-6 rounded-3xl space-y-4 shadow-2xl transition-all animate-fade-in">
+                <h3 class="font-black text-slate-700 text-xs uppercase tracking-widest">Establecer intervalo de respuesta:</h3>
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="startChallengeMode('facil')" class="py-3 rounded-2xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold transition-all text-sm">
+                        Fácil<br><span class="text-xs font-normal">7 segundos</span>
+                    </button>
+                    <button onclick="startChallengeMode('medio')" class="py-3 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-500 hover:text-white text-amber-700 font-bold transition-all text-sm">
+                        Medio<br><span class="text-xs font-normal">5 segundos</span>
+                    </button>
+                    <button onclick="startChallengeMode('dificil')" class="py-3 rounded-2xl bg-rose-50 border border-rose-200 hover:bg-rose-500 hover:text-white text-rose-700 font-bold transition-all text-sm">
+                        Difícil<br><span class="text-xs font-normal">3 segundos</span>
+                    </button>
+                </div>
+                <button onclick="hideDifficultySelector()" class="text-xs text-slate-500 hover:text-slate-400 transition underline">Volver al inicio</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ENCABEZADO SUPERIOR -->
+    <header class="border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-30 py-3 px-4 sm:px-6">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <!-- Botón Volver -->
+            <button onclick="exitToMainMenu()" class="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-750 hover:text-slate-900 text-xs font-bold transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Menú Principal</span>
+            </button>
+
+            <!-- Distintivo de Modo de Juego -->
+            <div id="mode-badge" class="px-4 py-1 rounded-full text-xs font-black tracking-wider uppercase border bg-white border-slate-200 text-slate-700">
+                Práctica
+            </div>
+
+            <!-- Botón de Volumen -->
+            <div class="flex items-center space-x-2">
+                <button id="volume-toggle" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-750 border border-slate-200 transition" title="Silenciar/Activar audio" onclick="toggleMute()">
+                    <svg id="volume-icon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CUADRO DE MANDOS: ACIERTOS, RACHAS Y VIDAS -->
+    <section class="max-w-4xl mx-auto w-full px-4 pt-4">
+        <div class="grid grid-cols-3 gap-3 text-center">
+            
+            <!-- Aciertos -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-md backdrop-blur-sm">
+                <p class="text-[10px] uppercase tracking-wider text-slate-500 font-black">Aciertos</p>
+                <p id="score-counter" class="text-2xl font-black text-emerald-600">0</p>
+            </div>
+
+            <!-- Racha -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-md backdrop-blur-sm">
+                <p class="text-[10px] uppercase tracking-wider text-slate-500 font-black">Racha</p>
+                <div class="flex items-center justify-center space-x-1">
+                    <p id="streak-counter" class="text-2xl font-black text-amber-600">0</p>
+                    <span id="streak-flame" class="text-lg opacity-30 transition-opacity">🔥</span>
+                </div>
+            </div>
+
+            <!-- Vidas / Estado -->
+            <div id="lives-card" class="bg-white border border-slate-200 rounded-2xl p-3 shadow-md backdrop-blur-sm flex flex-col justify-center items-center">
+                <p id="right-panel-title" class="text-[10px] uppercase tracking-wider text-slate-500 font-black mb-1">Estado</p>
+                <div id="hearts-container" class="flex space-x-1 justify-center items-center text-rose-500">
+                    <span class="text-xs text-emerald-600 font-bold uppercase tracking-wider">Libre</span>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- SECCIÓN DEL PENTAGRAMA INTERACTIVO -->
+    <main class="max-w-4xl mx-auto w-full flex-grow p-4 flex flex-col justify-center space-y-4">
+        
+        <div class="relative w-full bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl flex flex-col items-center justify-center min-h-[250px] overflow-hidden" id="staff-card">
+            
+            <!-- Barra de tiempo de respuesta (Desafío) -->
+            <div class="absolute bottom-0 left-0 w-full h-2 bg-slate-200 overflow-hidden">
+                <div id="timer-bar" class="w-full h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-500 transition-all duration-100 ease-linear"></div>
+            </div>
+
+            <!-- Capas de Feedback (Acierto) -->
+            <div id="correct-overlay" class="absolute inset-0 bg-emerald-500/10 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-150 z-10">
+                <div class="bg-emerald-500 text-white rounded-full p-4 shadow-lg transform scale-90 transition-transform">
+                    <svg class="w-12 h-12 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Banner Educativo/Retroalimentación de Error (Al Fallar) -->
+            <div id="feedback-banner" class="absolute inset-x-4 top-4 bg-rose-600/95 text-white p-4 rounded-2xl flex items-center justify-between shadow-2xl border border-rose-500/30 transform -translate-y-12 opacity-0 pointer-events-none transition-all duration-300 z-20">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-rose-700/60 rounded-xl">
+                        <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p id="feedback-banner-title" class="text-xs uppercase font-extrabold tracking-widest text-rose-100">¡Incorrecto!</p>
+                        <p class="text-sm font-bold text-white">La nota en el pentagrama era: <span id="feedback-correct-note" class="text-amber-300 font-black text-xl">Re</span></p>
+                    </div>
+                </div>
+                <span class="text-3xl animate-bounce">😢</span>
+            </div>
+
+            <!-- SVG del Pentagrama Minimalista (Sin Clave de Sol para legibilidad 100% garantizada) -->
+            <svg id="music-staff" class="w-full max-w-[480px] h-[160px]" viewBox="0 0 400 160" xmlns="http://www.w3.org/2000/svg">
+                <!-- Líneas del Pentagrama (E4 a F5) -->
+                <!-- Espaciado entre líneas: 16px. Primera línea (Mi4) en Y=114. Última línea (Fa5) en Y=50 -->
+                <line x1="10" y1="50" x2="390" y2="50" stroke="#334155" stroke-width="2.5" class="staff-line" />
+                <line x1="10" y1="66" x2="390" y2="66" stroke="#334155" stroke-width="2.5" class="staff-line" />
+                <line x1="10" y1="82" x2="390" y2="82" stroke="#334155" stroke-width="2.5" class="staff-line" />
+                <line x1="10" y1="98" x2="390" y2="98" stroke="#334155" stroke-width="2.5" class="staff-line" />
+                <line x1="10" y1="114" x2="390" y2="114" stroke="#334155" stroke-width="2.5" class="staff-line" />
+
+                <!-- Grupo de Nota Dinámica -->
+                <g id="dynamic-note-group">
+                    <!-- Renderizado dinámicamente -->
+                </g>
+            </svg>
+
+        </div>
+
+        <!-- Botón Reproductor Auxiliar -->
+        <div class="flex justify-center">
+            <button onclick="replayCurrentNote()" class="flex items-center space-x-2 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 font-bold px-6 py-3.5 rounded-2xl border border-slate-250 shadow-md transition-all">
+                <svg class="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Escuchar Nota</span>
+            </button>
+        </div>
+
+        <!-- TECLADO DE BOTONES DE RESPUESTA EXTRA-GRANDES (Colores Codificados de Alto Contraste - Inspirados en Fisher-Price) -->
+        <div class="bg-white border border-slate-200 p-4 sm:p-5 rounded-3xl shadow-md transition-colors">
+            <p class="text-center text-[11px] text-slate-500 mb-4 uppercase tracking-widest font-black">Selecciona la nota correspondiente</p>
+            
+            <div class="grid grid-cols-4 sm:grid-cols-7 gap-3 max-w-2xl mx-auto" id="keyboard-container">
+                <!-- Do: Rojo -->
+                <button id="btn-Do" onclick="guessNote('Do')" class="note-btn py-5 sm:py-6 text-xl font-black rounded-2xl shadow-sm border focus:outline-none transition-all text-red-700 bg-red-50 border-red-200 hover:bg-red-600 hover:text-white">Do</button>
+                <!-- Re: Naranja -->
+                <button id="btn-Re" onclick="guessNote('Re')" class="note-btn py-5 sm:py-6 text-xl font-black rounded-2xl shadow-sm border focus:outline-none transition-all text-orange-700 bg-orange-50 border-orange-200 hover:bg-orange-600 hover:text-white">Re</button>
+                <!-- Mi: Amarillo -->
+                <button id="btn-Mi" onclick="guessNote('Mi')" class="note-btn py-5 sm:py-6 text-xl font-black rounded-2xl shadow-sm border focus:outline-none transition-all text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-550 hover:text-slate-900">Mi</button>
+                <!-- Fa: Verde -->
+                <button id="btn-Fa" onclick="guessNote('Fa')" class="note-btn py-5 sm:py-6 text-xl font-black rounded-2xl shadow-sm border focus:outline-none transition-all text-green-700 bg-green-50 border-green-200 hover:bg-green-600 hover:text-white">Fa</button>
+                <!-- Sol: Azul Claro -->
+                <button id="btn-Sol" onclick="guessNote('Sol')" class="note-btn py-5 sm:py-6 text-xl font-black rounded-2xl shadow-sm border focus:outline-none transition-all text-sky-750 bg-sky-50 border-sky-200 hover:bg-sky-600 hover:text-white">Sol</button>
+                <!-- La: Azul Oscuro -->
+                <button id="btn-La" onclick="guessNote('La')" class="note-btn py-5 sm:py-6 text-xl font-black rounded-2xl shadow-sm border focus:outline-none transition-all text-blue-800 bg-blue-50 border-blue-200 hover:bg-blue-700 hover:text-white">La</button>
+                <!-- Si: Morado -->
+                <button id="btn-Si" onclick="guessNote('Si')" class="note-btn py-5 sm:py-6 text-xl font-black rounded-2xl shadow-sm border focus:outline-none transition-all text-purple-700 bg-purple-50 border-purple-200 hover:bg-purple-600 hover:text-white col-span-2 sm:col-span-1">Si</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER: FILTRO PEDAGÓGICO DE DIFICULTAD -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 backdrop-blur-md">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row gap-4 items-center justify-between">
+            <div class="flex flex-col space-y-1 w-full sm:w-auto">
+                <label class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Filtro de Dificultad Teórica</label>
+                <select id="range-selector" onchange="changeNoteRange(this.value)" class="bg-slate-100 border border-slate-200 text-slate-800 rounded-xl py-2.5 px-3 text-sm focus:ring-1 focus:ring-emerald-500 outline-none cursor-pointer transition-colors">
+                    <option value="all">Do Central a Fa Agudo (Completo)</option>
+                    <option value="lines">Líneas únicamente (Mi, Sol, Si, Re, Fa)</option>
+                    <option value="spaces">Espacios únicamente (Fa, La, Do, Mi)</option>
+                    <option value="easy">Registro Grave (Do4 a Sol4)</option>
+                    <option value="hard">Registro Agudo (La4 a Fa5)</option>
+                </select>
+            </div>
+
+            <button onclick="resetStats()" class="flex items-center space-x-2 text-rose-600 font-bold text-xs bg-slate-100 hover:bg-slate-200 border border-slate-200 py-2.5 px-4 rounded-xl transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 16H18" />
+                </svg>
+                <span>Restablecer Puntuación</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL DE FIN DE JUEGO (GAMEOVER) -->
+    <div id="gameover-modal" class="fixed inset-0 bg-slate-100/90 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 z-50 p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl transform scale-95 transition-transform">
+            <div class="w-16 h-16 bg-rose-500/10 border border-rose-500/30 rounded-full flex items-center justify-center mx-auto mb-4 text-rose-650">
+                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            
+            <h2 class="text-3xl font-black bg-gradient-to-r from-rose-600 to-amber-650 bg-clip-text text-transparent mb-1">Fin del Desafío</h2>
+            <p class="text-slate-600 text-xs mb-6">Te has quedado sin vidas. ¡Sigue practicando para mejorar!</p>
+            
+            <div class="grid grid-cols-2 gap-3 mb-6 bg-slate-100 p-4 rounded-2xl border border-slate-200">
+                <div>
+                    <p class="text-[10px] text-slate-500 uppercase font-black">Aciertos</p>
+                    <p id="modal-score" class="text-2xl font-black text-emerald-600">0</p>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-500 uppercase font-black">Racha Max.</p>
+                    <p id="modal-streak" class="text-2xl font-black text-amber-600">0</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col space-y-2">
+                <button onclick="retryChallenge()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold transition-all transform active:scale-95">Reintentar Desafío</button>
+                <button onclick="exitToMainMenu()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl text-xs font-bold transition">Volver al Menú Principal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGICA DEL MOTOR DE JUEGO Y SÍNTESIS DE AUDIO -->
+    <script>
+        // --- BASE DE DATOS DE NOTAS ---
+        const NOTES_DB = [
+            { id: 'C4', name: 'Do', freq: 261.63, y: 130, ledger: true, stem: 'up' }, // Do central
+            { id: 'D4', name: 'Re', freq: 293.66, y: 122, ledger: false, stem: 'up' },
+            { id: 'E4', name: 'Mi', freq: 329.63, y: 114, ledger: false, stem: 'up' }, // 1ª línea
+            { id: 'F4', name: 'Fa', freq: 349.23, y: 106, ledger: false, stem: 'up' },
+            { id: 'G4', name: 'Sol', freq: 392.00, y: 98, ledger: false, stem: 'up' },  // 2ª línea
+            { id: 'A4', name: 'La', freq: 440.00, y: 90, ledger: false, stem: 'up' },
+            { id: 'B4', name: 'Si', freq: 493.88, y: 82, ledger: false, stem: 'down' }, // 3ª línea
+            { id: 'C5', name: 'Do', freq: 523.25, y: 74, ledger: false, stem: 'down' },
+            { id: 'D5', name: 'Re', freq: 587.33, y: 66, ledger: false, stem: 'down' }, // 4ª línea
+            { id: 'E5', name: 'Mi', freq: 659.25, y: 58, ledger: false, stem: 'down' },
+            { id: 'F5', name: 'Fa', freq: 698.46, y: 50, ledger: false, stem: 'down' }  // 5ª línea
+        ];
+
+        // --- ESTADO GLOBAL (TEMA CLARO EXCLUSIVO) ---
+        let currentNote = null;
+        let score = 0;
+        let currentStreak = 0;
+        let maxStreak = 0;
+        let activeRange = 'all';
+        let gameMode = 'practice'; // 'practice' | 'challenge'
+        let selectedDifficulty = 'medio'; // 'facil' | 'medio' | 'dificil'
+        let lives = 3;
+        
+        let audioMuted = false;
+        let inputLocked = false;
+
+        // Gestión de tiempos límites por nota
+        let timerLimit = 5000; 
+        let timerStart = 0;
+        let timerInterval = null;
+        
+        // Contexto de Web Audio API
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        // --- SINTETIZADOR ADITIVO POTENCIADO (Timbre de Piano Eléctrico/Campana de Aula) ---
+        function playNoteFrequency(frequency, duration = 1.2) {
+            if (audioMuted) return;
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+                
+                // Nodo de Ganancia Maestro para un volumen claro y elevado
+                const masterGain = ctx.createGain();
+                masterGain.gain.setValueAtTime(0, now);
+                // Ataque de 10ms para una percusión limpia
+                masterGain.gain.linearRampToValueAtTime(0.75, now + 0.01); 
+                // Decaimiento exponencial agradable y sostenido
+                masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                // Oscilador 1: Fundamental (F0) -> Onda triangular para cuerpo cálido
+                const osc1 = ctx.createOscillator();
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(frequency, now);
+                const g1 = ctx.createGain();
+                g1.gain.setValueAtTime(0.75, now);
+                osc1.connect(g1);
+                g1.connect(masterGain);
+
+                // Oscilador 2: Primer armónico (2 * F0) -> Onda senoidal para brillo puro
+                const osc2 = ctx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(frequency * 2, now);
+                const g2 = ctx.createGain();
+                g2.gain.setValueAtTime(0.4, now);
+                osc2.connect(g2);
+                g2.connect(masterGain);
+
+                // Oscilador 3: Segundo armónico (3 * F0) -> Onda senoidal para riqueza acústica
+                const osc3 = ctx.createOscillator();
+                osc3.type = 'sine';
+                osc3.frequency.setValueAtTime(frequency * 3, now);
+                const g3 = ctx.createGain();
+                g3.gain.setValueAtTime(0.2, now);
+                osc3.connect(g3);
+                g3.connect(masterGain);
+
+                // Conectar al destino de salida
+                masterGain.connect(ctx.destination);
+
+                // Lanzar osciladores
+                osc1.start(now);
+                osc2.start(now);
+                osc3.start(now);
+
+                osc1.stop(now + duration);
+                osc2.stop(now + duration);
+                osc3.stop(now + duration);
+
+            } catch (e) {
+                console.error("Error sintetizando la nota: ", e);
+            }
+        }
+
+        // --- EFECTOS DE AUDIO AUXILIARES ---
+        function playSuccessAudio() {
+            if (audioMuted) return;
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+                const playBeep = (freq, start, len) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0, start);
+                    gain.gain.linearRampToValueAtTime(0.25, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + len);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + len);
+                };
+                playBeep(523.25, now, 0.2); // Do5
+                playBeep(659.25, now + 0.06, 0.35); // Mi5
+            } catch (e) {}
+        }
+
+        function playErrorAudio() {
+            if (audioMuted) return;
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(65, ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        // --- SISTEMAS DE NAVEGACIÓN ---
+        function showDifficultySelector() {
+            document.getElementById('difficulty-panel').classList.remove('hidden');
+        }
+
+        function hideDifficultySelector() {
+            document.getElementById('difficulty-panel').classList.add('hidden');
+        }
+
+        // Seleccionar modo práctica
+        function selectPracticeMode() {
+            gameMode = 'practice';
+            document.getElementById('main-menu').classList.add('pointer-events-none');
+            document.getElementById('main-menu').style.opacity = '0';
+            
+            // UI Práctica
+            document.getElementById('mode-badge').textContent = "Práctica";
+            document.getElementById('mode-badge').className = "px-4 py-1 rounded-full text-xs font-black tracking-wider uppercase border bg-white border-emerald-500/30 text-emerald-600 shadow-sm";
+            document.getElementById('right-panel-title').textContent = "Estado";
+            document.getElementById('hearts-container').innerHTML = '<span class="text-xs text-emerald-600 font-black uppercase tracking-wider">Libre</span>';
+            document.getElementById('timer-bar').style.width = '100%';
+
+            resetStats();
+        }
+
+        function startChallengeMode(difficulty) {
+            gameMode = 'challenge';
+            selectedDifficulty = difficulty;
+
+            // Configurar tiempos límites
+            if (difficulty === 'facil') timerLimit = 7000;
+            else if (difficulty === 'medio') timerLimit = 5000;
+            else if (difficulty === 'dificil') timerLimit = 3000;
+
+            document.getElementById('main-menu').classList.add('pointer-events-none');
+            document.getElementById('main-menu').style.opacity = '0';
+            hideDifficultySelector();
+
+            // UI Desafío
+            document.getElementById('mode-badge').textContent = `Desafío (${difficulty.toUpperCase()})`;
+            
+            let colorClass = "border-rose-500/30 text-rose-600";
+            if (difficulty === 'facil') colorClass = "border-emerald-500/30 text-emerald-600";
+            if (difficulty === 'medio') colorClass = "border-amber-500/30 text-amber-600";
+            
+            document.getElementById('mode-badge').className = `px-4 py-1 rounded-full text-xs font-black tracking-wider uppercase border bg-white ${colorClass} shadow-sm`;
+            document.getElementById('right-panel-title').textContent = "Vidas";
+
+            lives = 3;
+            renderHearts();
+            resetStats();
+        }
+
+        function exitToMainMenu() {
+            closeGameOverModal();
+            stopTimer();
+            document.getElementById('main-menu').classList.remove('pointer-events-none');
+            document.getElementById('main-menu').style.opacity = '1';
+        }
+
+        function renderHearts() {
+            const container = document.getElementById('hearts-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const heart = document.createElement('span');
+                heart.className = "text-xl transition-all duration-300 heart-beat";
+                if (i < lives) {
+                    heart.innerHTML = '❤️'; 
+                } else {
+                    heart.innerHTML = '🖤'; 
+                    heart.classList.add('opacity-20');
+                }
+                container.appendChild(heart);
+            }
+        }
+
+        // --- FILTRADO DE NOTAS DEL PENTAGRAMA ---
+        function getFilteredNotes() {
+            switch (activeRange) {
+                case 'lines':
+                    return NOTES_DB.filter(n => ['E4', 'G4', 'B4', 'D5', 'F5'].includes(n.id));
+                case 'spaces':
+                    return NOTES_DB.filter(n => ['F4', 'A4', 'C5', 'E5'].includes(n.id));
+                case 'easy':
+                    return NOTES_DB.filter(n => ['C4', 'D4', 'E4', 'F4', 'G4'].includes(n.id));
+                case 'hard':
+                    return NOTES_DB.filter(n => ['A4', 'B4', 'C5', 'D5', 'E5', 'F5'].includes(n.id));
+                case 'all':
+                default:
+                    return NOTES_DB;
+            }
+        }
+
+        function generateNewNote() {
+            stopTimer();
+            const list = getFilteredNotes();
+            let picked;
+            do {
+                picked = list[Math.floor(Math.random() * list.length)];
+            } while (list.length > 1 && currentNote && picked.id === currentNote.id);
+
+            currentNote = picked;
+            renderNote(currentNote);
+            
+            setTimeout(() => {
+                playNoteFrequency(currentNote.freq);
+            }, 50);
+
+            if (gameMode === 'challenge') {
+                startTimer();
+            }
+        }
+
+        // --- RENDERIZADO VECTORIAL EN NEGRO PURO (MAXIMO CONTRASTE) ---
+        function renderNote(note) {
+            const container = document.getElementById('dynamic-note-group');
+            container.innerHTML = '';
+
+            const noteX = 200; // Centrado exacto horizontal al no haber clave
+            const noteY = note.y;
+
+            // Do Central (C4): Generación de línea adicional (Ledger line)
+            if (note.ledger) {
+                const ledgerLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                ledgerLine.setAttribute("x1", (noteX - 22).toString());
+                ledgerLine.setAttribute("y1", noteY.toString());
+                ledgerLine.setAttribute("x2", (noteX + 22).toString());
+                ledgerLine.setAttribute("y2", noteY.toString());
+                ledgerLine.setAttribute("stroke", "#0f172a"); // Negro pizarra
+                ledgerLine.setAttribute("stroke-width", "3");
+                container.appendChild(ledgerLine);
+            }
+
+            // Cabeza elíptica de la nota (ángulo de grabado musical)
+            const ellipse = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+            ellipse.setAttribute("cx", noteX.toString());
+            ellipse.setAttribute("cy", noteY.toString());
+            ellipse.setAttribute("rx", "12");
+            ellipse.setAttribute("ry", "8");
+            ellipse.setAttribute("transform", `rotate(-20, ${noteX}, ${noteY})`);
+            ellipse.setAttribute("fill", "#0f172a"); // Negro pizarra
+            container.appendChild(ellipse);
+
+            // Dirección de la plica (vástago) según la regla de la 3ª línea (Si4)
+            const stem = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            const stemLength = 48;
+            let xStem, yEnd;
+
+            if (note.stem === 'up') {
+                xStem = noteX + 11;
+                yEnd = noteY - stemLength;
+            } else {
+                xStem = noteX - 11;
+                yEnd = noteY + stemLength;
+            }
+
+            stem.setAttribute("x1", xStem.toString());
+            stem.setAttribute("y1", noteY.toString());
+            stem.setAttribute("x2", xStem.toString());
+            stem.setAttribute("y2", yEnd.toString());
+            stem.setAttribute("stroke", "#0f172a"); // Negro pizarra
+            stem.setAttribute("stroke-width", "2.5");
+            container.appendChild(stem);
+        }
+
+        // --- BARRA DE TIEMPO (DESAFÍO) ---
+        function startTimer() {
+            const timerBar = document.getElementById('timer-bar');
+            timerStart = Date.now();
+            timerBar.style.width = '100%';
+            timerBar.className = "w-full h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-500";
+
+            timerInterval = setInterval(() => {
+                const elapsed = Date.now() - timerStart;
+                const percentage = Math.max(0, 100 - (elapsed / timerLimit) * 100);
+                timerBar.style.width = `${percentage}%`;
+
+                if (percentage < 30) {
+                    timerBar.className = "w-full h-full bg-rose-500";
+                } else if (percentage < 60) {
+                    timerBar.className = "w-full h-full bg-amber-500";
+                }
+
+                if (elapsed >= timerLimit) {
+                    handleTimeOut();
+                }
+            }, 30);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function handleTimeOut() {
+            stopTimer();
+            inputLocked = true;
+            currentStreak = 0;
+            
+            if (gameMode === 'challenge') {
+                lives--;
+                renderHearts();
+            }
+
+            updateScoreboardUI();
+            playErrorAudio();
+            showPedagogicalFeedback(null, true);
+        }
+
+        // --- SISTEMA DE CORRECCIÓN PEDAGÓGICA (CON ILUMINACIÓN DE BOTONES EN TECLADO) ---
+        function showPedagogicalFeedback(wrongPressedName = null, isTimeout = false) {
+            const banner = document.getElementById('feedback-banner');
+            const noteNameField = document.getElementById('feedback-correct-note');
+            const titleField = document.getElementById('feedback-banner-title');
+            const staffCard = document.getElementById('staff-card');
+
+            titleField.textContent = isTimeout ? "¡Tiempo Agotado!" : "¡Incorrecto!";
+            noteNameField.textContent = currentNote.name;
+
+            // Mostrar el banner visual superior
+            banner.style.opacity = '1';
+            banner.style.pointerEvents = 'auto';
+            banner.style.transform = 'translateY(0)';
+            staffCard.classList.add('animate-shake');
+
+            // Feedback en el teclado
+            const correctButton = document.getElementById(`btn-${currentNote.name}`);
+            if (correctButton) {
+                correctButton.classList.add('bg-emerald-500', '!text-white', 'animate-pulse', 'border-emerald-500');
+            }
+            if (wrongPressedName) {
+                const wrongButton = document.getElementById(`btn-${wrongPressedName}`);
+                if (wrongButton) {
+                    wrongButton.classList.add('bg-rose-600', '!text-white', 'border-rose-600');
+                }
+            }
+
+            // Pausa controlada de 1.8 segundos para asimilación activa
+            setTimeout(() => {
+                banner.style.opacity = '0';
+                banner.style.pointerEvents = 'none';
+                banner.style.transform = 'translateY(-12px)';
+                staffCard.classList.remove('animate-shake');
+                
+                // Limpiar estilos de corrección en el teclado
+                if (correctButton) {
+                    correctButton.classList.remove('bg-emerald-500', '!text-white', 'animate-pulse', 'border-emerald-500');
+                }
+                if (wrongPressedName) {
+                    const wrongButton = document.getElementById(`btn-${wrongPressedName}`);
+                    if (wrongButton) {
+                        wrongButton.classList.remove('bg-rose-600', '!text-white', 'border-rose-600');
+                    }
+                }
+
+                inputLocked = false;
+
+                if (gameMode === 'challenge' && lives <= 0) {
+                    endGameChallenge();
+                } else {
+                    generateNewNote();
+                }
+            }, 1800);
+        }
+
+        // --- PROCESADO DE SELECCIONES ---
+        function guessNote(noteName) {
+            if (inputLocked) return;
+            getAudioContext();
+
+            if (currentNote && currentNote.name.toLowerCase() === noteName.toLowerCase()) {
+                handleCorrectAnswer();
+            } else {
+                handleIncorrectAnswer(noteName);
+            }
+        }
+
+        function handleCorrectAnswer() {
+            stopTimer();
+            inputLocked = true;
+            score++;
+            currentStreak++;
+            if (currentStreak > maxStreak) maxStreak = currentStreak;
+
+            updateScoreboardUI();
+            playSuccessAudio();
+
+            const correctOverlay = document.getElementById('correct-overlay');
+            correctOverlay.style.opacity = '1';
+
+            setTimeout(() => {
+                correctOverlay.style.opacity = '0';
+                inputLocked = false;
+                generateNewNote();
+            }, 700);
+        }
+
+        function handleIncorrectAnswer(pressedNoteName) {
+            stopTimer();
+            inputLocked = true;
+            currentStreak = 0;
+            
+            if (gameMode === 'challenge') {
+                lives--;
+                renderHearts();
+            }
+
+            updateScoreboardUI();
+            playErrorAudio();
+            showPedagogicalFeedback(pressedNoteName, false);
+        }
+
+        function replayCurrentNote() {
+            getAudioContext();
+            if (currentNote) {
+                playNoteFrequency(currentNote.freq);
+            }
+        }
+
+        // --- MARCADORES Y CONFIGURACIONES ---
+        function updateScoreboardUI() {
+            document.getElementById('score-counter').textContent = score;
+            document.getElementById('streak-counter').textContent = currentStreak;
+            const flame = document.getElementById('streak-flame');
+            if (currentStreak >= 5) {
+                flame.classList.remove('opacity-30');
+                flame.classList.add('opacity-100');
+            } else {
+                flame.classList.add('opacity-30');
+                flame.classList.remove('opacity-100');
+            }
+        }
+
+        function resetStats() {
+            score = 0;
+            currentStreak = 0;
+            updateScoreboardUI();
+            generateNewNote();
+        }
+
+        function endGameChallenge() {
+            stopTimer();
+            inputLocked = true;
+            document.getElementById('modal-score').textContent = score;
+            document.getElementById('modal-streak').textContent = maxStreak;
+
+            const modal = document.getElementById('gameover-modal');
+            modal.style.opacity = '1';
+            modal.style.pointerEvents = 'auto';
+            modal.firstElementChild.style.transform = 'scale(1)';
+        }
+
+        function retryChallenge() {
+            closeGameOverModal();
+            lives = 3;
+            renderHearts();
+            resetStats();
+        }
+
+        function closeGameOverModal() {
+            const modal = document.getElementById('gameover-modal');
+            modal.style.opacity = '0';
+            modal.style.pointerEvents = 'none';
+            modal.firstElementChild.style.transform = 'scale(0.95)';
+        }
+
+        function changeNoteRange(range) {
+            activeRange = range;
+            resetStats();
+        }
+
+        // --- CONTROLADORES DE AUDIO ---
+        function toggleMute() {
+            audioMuted = !audioMuted;
+            const icon = document.getElementById('volume-icon');
+            if (audioMuted) {
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6L4.5 9H3a1 1 0 00-1 1v4a1 1 0 001 1h1.5l4.75 4.75c.62.63 1.75.19 1.75-.7V5.05c0-.89-1.13-1.33-1.75-.7L7.25 8.25z" />';
+            } else {
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />';
+            }
+        }
+
+        window.onload = function() {
+            generateNewNote();
+        }
+    </script>
+</body>
+</html>
